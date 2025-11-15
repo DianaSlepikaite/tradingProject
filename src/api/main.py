@@ -10,6 +10,10 @@ from prometheus_client import make_asgi_app
 import logging
 from datetime import datetime
 
+# Import routes
+from src.api.routes import data as data_routes
+from src.database import test_connection
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -21,7 +25,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="Autonomous Trading System API",
     description="ML/RL-based autonomous trading system with risk management",
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs",
     redoc_url="/redoc"
 )
@@ -38,6 +42,9 @@ app.add_middleware(
 # Mount Prometheus metrics endpoint
 metrics_app = make_asgi_app()
 app.mount("/metrics", metrics_app)
+
+# Include routers
+app.include_router(data_routes.router)
 
 # Global state for kill switch
 class SystemState:
@@ -68,23 +75,27 @@ async def health_check():
     Returns system status and health information
     """
     try:
-        # TODO: Add actual health checks for:
-        # - Database connectivity
+        uptime = (datetime.utcnow() - system_state.started_at).total_seconds()
+
+        # Check database connectivity
+        db_status = "ok" if test_connection() else "error"
+
+        # TODO: Add checks for:
         # - Redis connectivity
         # - Broker API connectivity
         # - Model availability
 
-        uptime = (datetime.utcnow() - system_state.started_at).total_seconds()
+        overall_status = "healthy" if db_status == "ok" else "degraded"
 
         return {
-            "status": "healthy",
+            "status": overall_status,
             "timestamp": datetime.utcnow().isoformat(),
             "uptime_seconds": uptime,
             "kill_switch_active": system_state.kill_switch_active,
             "trading_enabled": system_state.trading_enabled,
             "components": {
                 "api": "ok",
-                "database": "ok",  # TODO: actual check
+                "database": db_status,
                 "redis": "ok",  # TODO: actual check
                 "broker": "ok",  # TODO: actual check
             }

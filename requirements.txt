@@ -55,6 +55,7 @@ python-dotenv==1.0.0
 pyyaml==6.0.1
 croniter==2.0.1
 pytz==2023.3.post1
+tenacity==8.2.3  # Retry logic
 
 # Testing
 pytest==7.4.3
